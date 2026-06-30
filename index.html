@@ -1,0 +1,761 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0" />
+<title>Hotel Rate Calculator</title>
+<style>
+  :root {
+    --bg: #f4f5f7;
+    --card: #ffffff;
+    --text: #1c1c1c;
+    --text-muted: #6b6b6b;
+    --border: #e3e3e3;
+    --accent: #1d6fd8;
+    --accent-light: #eaf2fd;
+    --weekend: #d8651d;
+    --weekend-light: #fdf1e8;
+    --radius: 14px;
+    --shadow: 0 1px 3px rgba(0,0,0,0.06), 0 8px 24px rgba(0,0,0,0.05);
+  }
+  * { box-sizing: border-box; }
+  body {
+    margin: 0;
+    font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Helvetica, Arial, sans-serif;
+    background: var(--bg);
+    color: var(--text);
+    min-height: 100vh;
+    display: flex;
+    justify-content: center;
+    padding: 32px 16px;
+  }
+  .wrap {
+    width: 100%;
+    max-width: 480px;
+  }
+  .title {
+    text-align: center;
+    margin-bottom: 4px;
+  }
+  h1 {
+    font-size: 22px;
+    font-weight: 600;
+    margin: 0 0 4px;
+  }
+  .subtitle {
+    text-align: center;
+    color: var(--text-muted);
+    font-size: 14px;
+    margin: 0 0 24px;
+  }
+  .card {
+    background: var(--card);
+    border-radius: var(--radius);
+    box-shadow: var(--shadow);
+    padding: 24px;
+    margin-bottom: 16px;
+    position: relative;
+  }
+  .card h2 {
+    font-size: 13px;
+    text-transform: uppercase;
+    letter-spacing: 0.04em;
+    color: var(--text-muted);
+    margin: 0 0 14px;
+    font-weight: 600;
+  }
+  .row {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 12px;
+  }
+  .field { margin-bottom: 14px; }
+  .field:last-child { margin-bottom: 0; }
+  label {
+    display: block;
+    font-size: 14px;
+    font-weight: 500;
+    margin-bottom: 6px;
+  }
+  .input-wrap {
+    position: relative;
+  }
+  input[type="number"] {
+    width: 100%;
+    font-size: 16px;
+    padding: 12px 14px;
+    border-radius: 10px;
+    border: 1.5px solid var(--border);
+    background: #fafafa;
+    color: var(--text);
+    outline: none;
+    transition: border-color 0.15s, background 0.15s;
+    -webkit-appearance: none;
+    appearance: none;
+    padding-left: 28px;
+  }
+  .currency {
+    position: absolute;
+    left: 12px;
+    top: 50%;
+    transform: translateY(-50%);
+    color: var(--text-muted);
+    font-size: 16px;
+    pointer-events: none;
+  }
+  input:focus {
+    border-color: var(--accent);
+    background: #fff;
+  }
+  .stats {
+    display: grid;
+    grid-template-columns: 1fr 1fr 1fr;
+    gap: 10px;
+  }
+  .stat {
+    background: #f7f8fa;
+    border-radius: 10px;
+    padding: 14px 8px;
+    text-align: center;
+  }
+  .stat.weekend { background: var(--weekend-light); }
+  .stat .num {
+    font-size: 22px;
+    font-weight: 700;
+    line-height: 1.1;
+  }
+  .stat.weekend .num { color: var(--weekend); }
+  .stat .lbl {
+    font-size: 11.5px;
+    color: var(--text-muted);
+    margin-top: 4px;
+  }
+  .summary-row {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    padding: 9px 0;
+    font-size: 14.5px;
+  }
+  .summary-row .l { color: var(--text-muted); }
+  .summary-row .v { font-weight: 500; }
+  .total-card {
+    background: var(--accent);
+    color: #fff;
+    border-radius: var(--radius);
+    padding: 22px 24px;
+    box-shadow: var(--shadow);
+  }
+  .total-card .l {
+    font-size: 13px;
+    opacity: 0.85;
+    margin-bottom: 4px;
+  }
+  .total-card .v {
+    font-size: 34px;
+    font-weight: 700;
+    line-height: 1.1;
+  }
+  .total-card .avg {
+    margin-top: 12px;
+    font-size: 13px;
+    opacity: 0.9;
+    border-top: 1px solid rgba(255,255,255,0.25);
+    padding-top: 10px;
+  }
+  .footnote {
+    text-align: center;
+    font-size: 12.5px;
+    color: var(--text-muted);
+    margin-top: 18px;
+    line-height: 1.5;
+  }
+  .legend {
+    display: flex;
+    justify-content: center;
+    gap: 18px;
+    margin-top: 8px;
+    font-size: 12.5px;
+    color: var(--text-muted);
+  }
+  .dot {
+    display: inline-block;
+    width: 8px;
+    height: 8px;
+    border-radius: 50%;
+    margin-right: 5px;
+    vertical-align: middle;
+  }
+  .dot.wd { background: var(--accent); }
+  .dot.we { background: var(--weekend); }
+
+  .presets {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 8px;
+    margin-bottom: 16px;
+  }
+  .preset-btn {
+    flex: 1 1 auto;
+    border: 1.5px solid var(--border);
+    background: #fafafa;
+    color: var(--text);
+    font-size: 13px;
+    font-weight: 500;
+    padding: 9px 10px;
+    border-radius: 9px;
+    cursor: pointer;
+    transition: border-color 0.15s, background 0.15s;
+    white-space: nowrap;
+  }
+  .preset-btn:hover {
+    border-color: var(--accent);
+    background: var(--accent-light);
+  }
+  .preset-btn:active { transform: scale(0.97); }
+
+  .date-display {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    background: #fafafa;
+    border: 1.5px solid var(--border);
+    border-radius: 10px;
+    padding: 12px 14px;
+    cursor: pointer;
+    transition: border-color 0.15s, background 0.15s;
+  }
+  .date-display:hover, .date-display.open {
+    border-color: var(--accent);
+    background: #fff;
+  }
+  .date-display .ddates {
+    font-size: 15px;
+    font-weight: 500;
+  }
+  .date-display .ddates .dash { color: var(--text-muted); margin: 0 6px; font-weight: 400; }
+  .date-display .dnights {
+    font-size: 12.5px;
+    color: var(--accent);
+    background: var(--accent-light);
+    padding: 3px 9px;
+    border-radius: 20px;
+    font-weight: 600;
+    white-space: nowrap;
+  }
+
+  .nights-stepper {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    background: #f7f8fa;
+    border-radius: 10px;
+    padding: 10px 14px;
+    margin-top: 14px;
+  }
+  .nights-stepper .lbl { font-size: 14px; font-weight: 500; }
+  .nights-stepper .ctrl { display: flex; align-items: center; gap: 14px; }
+  .stepper-btn {
+    width: 30px;
+    height: 30px;
+    border-radius: 50%;
+    border: 1.5px solid var(--border);
+    background: #fff;
+    font-size: 17px;
+    font-weight: 600;
+    color: var(--accent);
+    cursor: pointer;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    line-height: 1;
+    transition: background 0.15s, border-color 0.15s;
+  }
+  .stepper-btn:hover { background: var(--accent-light); border-color: var(--accent); }
+  .stepper-btn:active { transform: scale(0.93); }
+  .nights-val { font-size: 16px; font-weight: 700; min-width: 18px; text-align: center; }
+
+  /* Calendar popup */
+  .cal-popup {
+    position: absolute;
+    top: calc(100% + 8px);
+    left: 0;
+    right: 0;
+    background: #fff;
+    border: 1px solid var(--border);
+    border-radius: var(--radius);
+    box-shadow: var(--shadow);
+    padding: 16px;
+    z-index: 50;
+    display: none;
+  }
+  .cal-popup.open { display: block; }
+  .cal-head {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    margin-bottom: 12px;
+  }
+  .cal-month {
+    font-size: 15px;
+    font-weight: 600;
+  }
+  .cal-nav {
+    display: flex;
+    gap: 4px;
+  }
+  .cal-nav-btn {
+    width: 28px;
+    height: 28px;
+    border: none;
+    background: transparent;
+    border-radius: 7px;
+    cursor: pointer;
+    font-size: 14px;
+    color: var(--text);
+    display: flex;
+    align-items: center;
+    justify-content: center;
+  }
+  .cal-nav-btn:hover { background: #f0f0f0; }
+  .cal-weekdays {
+    display: grid;
+    grid-template-columns: repeat(7, 1fr);
+    margin-bottom: 4px;
+  }
+  .cal-weekdays span {
+    text-align: center;
+    font-size: 11.5px;
+    color: var(--text-muted);
+    font-weight: 600;
+    padding: 4px 0;
+  }
+  .cal-weekdays span.we { color: var(--weekend); }
+  .cal-days {
+    display: grid;
+    grid-template-columns: repeat(7, 1fr);
+    row-gap: 3px;
+  }
+  .cal-day {
+    position: relative;
+    text-align: center;
+    padding: 8px 0;
+    font-size: 13.5px;
+    cursor: pointer;
+    border-radius: 8px;
+    color: var(--text);
+    user-select: none;
+  }
+  .cal-day.muted { color: #c7c7c7; }
+  .cal-day.we:not(.muted) { color: var(--weekend); font-weight: 600; }
+  .cal-day:hover:not(.muted) { background: var(--accent-light); }
+  .cal-day.in-range {
+    background: var(--accent-light);
+    border-radius: 0;
+  }
+  .cal-day.range-start, .cal-day.range-end {
+    background: var(--accent);
+    color: #fff !important;
+    font-weight: 700;
+  }
+  .cal-day.range-start { border-radius: 8px 0 0 8px; }
+  .cal-day.range-end { border-radius: 0 8px 8px 0; }
+  .cal-day.range-start.range-end { border-radius: 8px; }
+  .cal-day.today:not(.range-start):not(.range-end) {
+    box-shadow: inset 0 0 0 1.5px var(--accent);
+  }
+  .cal-foot {
+    display: flex;
+    justify-content: space-between;
+    margin-top: 12px;
+    padding-top: 10px;
+    border-top: 1px solid var(--border);
+  }
+  .cal-link {
+    background: none;
+    border: none;
+    color: var(--accent);
+    font-size: 13px;
+    font-weight: 500;
+    cursor: pointer;
+    padding: 4px 2px;
+  }
+  .cal-link:hover { text-decoration: underline; }
+  .cal-hint {
+    text-align: center;
+    font-size: 12px;
+    color: var(--text-muted);
+    margin-top: 2px;
+  }
+</style>
+</head>
+<body>
+<div class="wrap">
+  <div class="title">
+    <h1>Hotel rate calculator</h1>
+  </div>
+  <p class="subtitle">Enter your dates and rates to get the total instantly</p>
+
+  <div class="card">
+    <h2>Stay dates</h2>
+    <div class="presets">
+      <button type="button" class="preset-btn" data-nights="1">Tonight</button>
+      <button type="button" class="preset-btn" data-nights="2">2 nights</button>
+      <button type="button" class="preset-btn" data-weekend="1">This weekend</button>
+      <button type="button" class="preset-btn" data-nights="7">1 week</button>
+    </div>
+
+    <div class="date-display" id="dateDisplay">
+      <span class="ddates" id="ddatesText">Select dates</span>
+      <span class="dnights" id="dnightsBadge">0 nights</span>
+    </div>
+
+    <div class="cal-popup" id="calPopup">
+      <div class="cal-head">
+        <div class="cal-month" id="calMonthLabel">June 2026</div>
+        <div class="cal-nav">
+          <button type="button" class="cal-nav-btn" id="calPrev">&#8592;</button>
+          <button type="button" class="cal-nav-btn" id="calNext">&#8594;</button>
+        </div>
+      </div>
+      <div class="cal-weekdays">
+        <span>Su</span><span>Mo</span><span>Tu</span><span>We</span><span class="we">Th</span><span class="we">Fr</span><span>Sa</span>
+      </div>
+      <div class="cal-days" id="calDays"></div>
+      <div class="cal-hint" id="calHint">Pick a check-in date</div>
+      <div class="cal-foot">
+        <button type="button" class="cal-link" id="calClear">Clear</button>
+        <button type="button" class="cal-link" id="calToday">Today</button>
+      </div>
+    </div>
+
+    <div class="nights-stepper">
+      <span class="lbl">Length of stay</span>
+      <div class="ctrl">
+        <button type="button" class="stepper-btn" id="nightsMinus">&minus;</button>
+        <span class="nights-val"><span id="nightsVal">2</span> nights</span>
+        <button type="button" class="stepper-btn" id="nightsPlus">+</button>
+      </div>
+    </div>
+  </div>
+
+  <div class="card">
+    <h2>Nightly rates</h2>
+    <div class="field">
+      <label for="weekdayRate">Weekday rate</label>
+      <div class="input-wrap">
+        <span class="currency">$</span>
+        <input type="number" id="weekdayRate" value="100" min="0" step="1" />
+      </div>
+    </div>
+    <div class="field">
+      <label for="weekendRate">Weekend rate (Thu & Fri)</label>
+      <div class="input-wrap">
+        <span class="currency">$</span>
+        <input type="number" id="weekendRate" value="150" min="0" step="1" />
+      </div>
+    </div>
+  </div>
+
+  <div class="card">
+    <h2>Nights breakdown</h2>
+    <div class="stats">
+      <div class="stat">
+        <div class="num" id="weekdayCount">0</div>
+        <div class="lbl">Weekday</div>
+      </div>
+      <div class="stat weekend">
+        <div class="num" id="weekendCount">0</div>
+        <div class="lbl">Weekend</div>
+      </div>
+      <div class="stat">
+        <div class="num" id="totalCount">0</div>
+        <div class="lbl">Total</div>
+      </div>
+    </div>
+    <div style="margin-top:16px;">
+      <div class="summary-row">
+        <span class="l">Weekday subtotal</span>
+        <span class="v" id="weekdaySubtotal">$0</span>
+      </div>
+      <div class="summary-row">
+        <span class="l">Weekend subtotal</span>
+        <span class="v" id="weekendSubtotal">$0</span>
+      </div>
+    </div>
+  </div>
+
+  <div class="total-card">
+    <div class="l">Total cost</div>
+    <div class="v" id="grandTotal">$0</div>
+    <div class="avg">Average rate per night: <span id="avgRate">$0</span></div>
+  </div>
+
+  <div class="footnote">
+    Weekend nights are Thursday and Friday. All other nights use the weekday rate.
+    <div class="legend">
+      <span><span class="dot wd"></span>Weekday</span>
+      <span><span class="dot we"></span>Weekend</span>
+    </div>
+  </div>
+</div>
+
+<script>
+const wdRate = document.getElementById('weekdayRate');
+const weRate = document.getElementById('weekendRate');
+const dateDisplay = document.getElementById('dateDisplay');
+const ddatesText = document.getElementById('ddatesText');
+const dnightsBadge = document.getElementById('dnightsBadge');
+const calPopup = document.getElementById('calPopup');
+const calMonthLabel = document.getElementById('calMonthLabel');
+const calDays = document.getElementById('calDays');
+const calHint = document.getElementById('calHint');
+const calPrev = document.getElementById('calPrev');
+const calNext = document.getElementById('calNext');
+const calClear = document.getElementById('calClear');
+const calToday = document.getElementById('calToday');
+const nightsVal = document.getElementById('nightsVal');
+const nightsMinus = document.getElementById('nightsMinus');
+const nightsPlus = document.getElementById('nightsPlus');
+
+function stripTime(d) {
+  return new Date(d.getFullYear(), d.getMonth(), d.getDate());
+}
+function addDays(d, n) {
+  const r = new Date(d);
+  r.setDate(r.getDate() + n);
+  return r;
+}
+function sameDay(a, b) {
+  return a && b && a.getFullYear() === b.getFullYear() && a.getMonth() === b.getMonth() && a.getDate() === b.getDate();
+}
+function fmtMoney(n) {
+  return '$' + new Intl.NumberFormat(undefined, { maximumFractionDigits: 2 }).format(n);
+}
+function fmtShort(d) {
+  return d.toLocaleDateString(undefined, { month: 'short', day: 'numeric' });
+}
+
+const today = stripTime(new Date());
+let startDate = today;
+let endDate = addDays(today, 2);
+let viewMonth = startDate.getMonth();
+let viewYear = startDate.getFullYear();
+let selectingEnd = false;
+
+function nightsBetween(s, e) {
+  if (!s || !e) return 0;
+  return Math.round((e - s) / 86400000);
+}
+
+function renderCalendar() {
+  calMonthLabel.textContent = new Date(viewYear, viewMonth, 1).toLocaleDateString(undefined, { month: 'long', year: 'numeric' });
+  calDays.innerHTML = '';
+  const firstOfMonth = new Date(viewYear, viewMonth, 1);
+  const startOffset = firstOfMonth.getDay();
+  const gridStart = addDays(firstOfMonth, -startOffset);
+
+  for (let i = 0; i < 42; i++) {
+    const d = addDays(gridStart, i);
+    const cell = document.createElement('div');
+    const dow = d.getDay();
+    const isWeekend = (dow === 4 || dow === 5);
+    const isMuted = d.getMonth() !== viewMonth;
+    let cls = 'cal-day';
+    if (isMuted) cls += ' muted';
+    if (isWeekend) cls += ' we';
+    if (sameDay(d, today)) cls += ' today';
+    if (sameDay(d, startDate)) cls += ' range-start';
+    if (sameDay(d, endDate)) cls += ' range-end';
+    if (startDate && endDate && d > startDate && d < endDate) cls += ' in-range';
+    cell.className = cls;
+    cell.textContent = d.getDate();
+    cell.addEventListener('click', (e) => { e.stopPropagation(); onDayClick(d); });
+    calDays.appendChild(cell);
+  }
+
+  if (!startDate || selectingEnd) {
+    calHint.textContent = startDate ? 'Now pick a check-out date' : 'Pick a check-in date';
+  } else {
+    calHint.textContent = 'Tap a date to start a new selection';
+  }
+}
+
+function onDayClick(d) {
+  // Two-tap range selection: first tap sets check-in, the popup stays
+  // open, second tap sets check-out and only then does it close.
+  if (!startDate || !selectingEnd) {
+    startDate = d;
+    endDate = null;
+    selectingEnd = true;
+    renderCalendar();
+    updateDateDisplay();
+    return;
+  }
+  if (d <= startDate) {
+    startDate = d;
+    endDate = null;
+    renderCalendar();
+    updateDateDisplay();
+    return;
+  }
+  endDate = d;
+  selectingEnd = false;
+  refreshAll();
+  closeCalendar();
+}
+
+function updateDateDisplay() {
+  if (startDate && endDate) {
+    ddatesText.innerHTML = fmtShort(startDate) + '<span class="dash">&rarr;</span>' + fmtShort(endDate);
+    const n = nightsBetween(startDate, endDate);
+    dnightsBadge.textContent = n + (n === 1 ? ' night' : ' nights');
+    nightsVal.textContent = n;
+  } else if (startDate) {
+    ddatesText.textContent = fmtShort(startDate) + ' \u2014 select check-out';
+    dnightsBadge.textContent = '0 nights';
+  } else {
+    ddatesText.textContent = 'Select dates';
+    dnightsBadge.textContent = '0 nights';
+  }
+}
+
+function openCalendar() {
+  viewMonth = (startDate || today).getMonth();
+  viewYear = (startDate || today).getFullYear();
+  selectingEnd = false;
+  renderCalendar();
+  calPopup.classList.add('open');
+  dateDisplay.classList.add('open');
+}
+function closeCalendar() {
+  calPopup.classList.remove('open');
+  dateDisplay.classList.remove('open');
+}
+dateDisplay.addEventListener('click', (e) => {
+  if (calPopup.classList.contains('open')) {
+    closeCalendar();
+  } else {
+    openCalendar();
+  }
+  e.stopPropagation();
+});
+document.addEventListener('click', (e) => {
+  if (!calPopup.classList.contains('open')) return;
+  if (!calPopup.contains(e.target) && !dateDisplay.contains(e.target)) {
+    closeCalendar();
+  }
+});
+calPrev.addEventListener('click', (e) => {
+  e.stopPropagation();
+  viewMonth--;
+  if (viewMonth < 0) { viewMonth = 11; viewYear--; }
+  renderCalendar();
+});
+calNext.addEventListener('click', (e) => {
+  e.stopPropagation();
+  viewMonth++;
+  if (viewMonth > 11) { viewMonth = 0; viewYear++; }
+  renderCalendar();
+});
+calClear.addEventListener('click', (e) => {
+  e.stopPropagation();
+  startDate = null;
+  endDate = null;
+  selectingEnd = false;
+  renderCalendar();
+  updateDateDisplay();
+  calculate();
+});
+calToday.addEventListener('click', (e) => {
+  e.stopPropagation();
+  viewMonth = today.getMonth();
+  viewYear = today.getFullYear();
+  renderCalendar();
+});
+
+function setStay(checkinDate, nights) {
+  startDate = stripTime(checkinDate);
+  endDate = addDays(startDate, nights);
+  selectingEnd = false;
+  refreshAll();
+  closeCalendar();
+}
+
+function nextWeekday(fromDate, targetDay) {
+  const d = stripTime(fromDate);
+  const diff = (targetDay - d.getDay() + 7) % 7;
+  return addDays(d, diff);
+}
+
+document.querySelectorAll('.preset-btn').forEach(btn => {
+  btn.addEventListener('click', (e) => {
+    e.stopPropagation();
+    if (btn.dataset.weekend) {
+      const thursday = nextWeekday(today, 4);
+      setStay(thursday, 2);
+    } else {
+      const n = parseInt(btn.dataset.nights, 10);
+      setStay(today, n);
+    }
+  });
+});
+
+nightsMinus.addEventListener('click', (e) => {
+  e.stopPropagation();
+  if (!startDate) return;
+  const n = Math.max(1, nightsBetween(startDate, endDate || addDays(startDate,1)) - 1);
+  setStay(startDate, n);
+});
+nightsPlus.addEventListener('click', (e) => {
+  e.stopPropagation();
+  if (!startDate) return;
+  const n = nightsBetween(startDate, endDate || addDays(startDate,1)) + 1;
+  setStay(startDate, n);
+});
+
+function calculate() {
+  let weekdayNights = 0;
+  let weekendNights = 0;
+
+  if (startDate && endDate && endDate > startDate) {
+    let cur = new Date(startDate);
+    while (cur < endDate) {
+      const day = cur.getDay();
+      if (day === 4 || day === 5) {
+        weekendNights++;
+      } else {
+        weekdayNights++;
+      }
+      cur.setDate(cur.getDate() + 1);
+    }
+  }
+
+  const wRate = parseFloat(wdRate.value) || 0;
+  const eRate = parseFloat(weRate.value) || 0;
+  const weekdaySub = weekdayNights * wRate;
+  const weekendSub = weekendNights * eRate;
+  const total = weekdaySub + weekendSub;
+  const totalNights = weekdayNights + weekendNights;
+  const avgRate = totalNights > 0 ? total / totalNights : 0;
+
+  document.getElementById('weekdayCount').textContent = weekdayNights;
+  document.getElementById('weekendCount').textContent = weekendNights;
+  document.getElementById('totalCount').textContent = totalNights;
+  document.getElementById('weekdaySubtotal').textContent = fmtMoney(weekdaySub);
+  document.getElementById('weekendSubtotal').textContent = fmtMoney(weekendSub);
+  document.getElementById('grandTotal').textContent = fmtMoney(total);
+  document.getElementById('avgRate').textContent = fmtMoney(avgRate);
+}
+
+function refreshAll() {
+  updateDateDisplay();
+  renderCalendar();
+  calculate();
+}
+
+[wdRate, weRate].forEach(el => el.addEventListener('input', calculate));
+refreshAll();
+</script>
+</body>
+</html>
